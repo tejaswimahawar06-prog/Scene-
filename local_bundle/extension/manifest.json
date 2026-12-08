@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "SceneCue — AI Video Prompt Side Panel",
+  "version": "1.0.0",
+  "description": "Pins your local AI video prompt queue in the Chrome Side Panel for one-click copying across any AI video tool.",
+  "permissions": [
+    "sidePanel",
+    "storage"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:5000/*",
+    "http://localhost:5000/*",
+    "http://localhost:3000/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Open SceneCue Side Panel"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "SceneCue — AI Video Prompt Queue & Chrome Side Panel",
+  "description": "Local AI video workflow dashboard with automatic tool link mapping, timestamped scene queue, and a ready-to-load Chrome Side Panel extension.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

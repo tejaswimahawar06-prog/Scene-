@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SceneCue Side Panel</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --active-bg: #1e293b;
+      --active-ring: #f59e0b;
+      --success: #22c55e;
+      --success-bg: rgba(34, 197, 94, 0.14);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #0b1120;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+    }
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .progress {
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .controls {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+      align-items: center;
+    }
+    .filter-btn, .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .settings-box {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: none;
+    }
+    .settings-box.open { display: block; }
+    .settings-box label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .settings-row {
+      display: flex;
+      gap: 6px;
+    }
+    input[type="url"] {
+      flex: 1;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+    .list {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      transition: border-color 0.15s;
+    }
+    .card.is-active {
+      border-color: var(--active-ring);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35);
+    }
+    .card.is-done {
+      opacity: 0.58;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .ts {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 12px;
+      color: #fff;
+    }
+    .active-label {
+      color: var(--active-ring);
+      font-size: 11px;
+      font-weight: 700;
+      margin-left: 6px;
+    }
+    .tool-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .tool-name {
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+    .open-link {
+      color: #93c5fd;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .open-link:hover { text-decoration: underline; }
+    .prompt-text {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px 10px;
+      font-size: 12.5px;
+      color: #e2e8f0;
+      margin-bottom: 10px;
+      word-break: break-word;
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+    .copy-btn {
+      flex: 1;
+      border: none;
+      border-radius: 7px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: var(--accent-hover); }
+    .copy-btn.copied {
+      background: var(--success);
+      color: #052e16;
+    }
+    .done-btn {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #0f172a;
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .done-btn.is-done {
+      background: var(--success-bg);
+      border-color: rgba(34, 197, 94, 0.4);
+      color: var(--success);
+    }
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-row">
+      <div class="title">SceneCue Queue</div>
+      <div class="progress" id="progressText">0 / 0 Done</div>
+    </div>
+    <div class="controls">
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="pending">Pending</button>
+      <button class="icon-btn" id="refreshBtn" style="margin-left:auto;">Refresh</button>
+      <button class="icon-btn" id="settingsToggle">Server</button>
+    </div>
+    <div class="settings-box" id="settingsBox">
+      <label for="serverUrlInput">Local Dashboard URL</label>
+      <div class="settings-row">
+        <input type="url" id="serverUrlInput" value="http://127.0.0.1:5000" />
+        <button class="filter-btn active" id="saveServerBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="list" id="sceneList"></div>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>

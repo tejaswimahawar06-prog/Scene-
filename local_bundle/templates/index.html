@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SceneCue — Local AI Video Prompt Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #141a26;
+      --surface-alt: #101521;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f8fafc;
+      --text-soft: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --success: #4ade80;
+      --success-bg: rgba(34, 197, 94, 0.14);
+      --active-accent: #7dd3fc;
+      --active-bg: rgba(56, 189, 248, 0.08);
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      color-scheme: dark;
+      overflow-x: hidden;
+    }
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .ambient-orb {
+      position: fixed;
+      width: 620px;
+      height: 620px;
+      border-radius: 9999px;
+      filter: blur(80px);
+      pointer-events: none;
+      z-index: 0;
+      animation: drift 24s ease-in-out infinite;
+    }
+    .orb-left {
+      top: -180px;
+      left: -140px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.11) 0%, transparent 70%);
+    }
+    .orb-right {
+      bottom: -200px;
+      right: -120px;
+      background: radial-gradient(circle, rgba(20, 184, 166, 0.08) 0%, transparent 70%);
+      animation-direction: reverse;
+    }
+    @keyframes drift {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(24px, 16px, 0) scale(1.05); }
+    }
+    @keyframes grainShift {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      33% { transform: translate3d(-1.5%, 1%, 0); }
+      66% { transform: translate3d(1%, -1.5%, 0); }
+    }
+    .grain-layer {
+      position: fixed;
+      inset: -16px;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+    .grain-layer.active {
+      opacity: 0.38;
+      animation: grainShift 0.55s steps(3) infinite;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(16, 21, 33, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+      color: #fff;
+      white-space: nowrap;
+    }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 8px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+    .summary {
+      font-size: 13px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: 1180px;
+      margin: 24px auto;
+      padding: 0 24px 48px;
+    }
+    .panel {
+      background: rgba(20, 26, 38, 0.92);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .spotlight {
+      border-color: rgba(56, 189, 248, 0.38);
+      background: rgba(20, 27, 41, 0.95);
+      box-shadow: 0 0 24px -8px rgba(56, 189, 248, 0.18);
+    }
+    h2 {
+      margin: 0 0 4px;
+      font-size: 16px;
+      font-weight: 600;
+      color: #fff;
+    }
+    .subtext {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .input-wrap {
+      position: relative;
+    }
+    textarea, input[type="text"], input[type="url"], select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #fff;
+      background: var(--bg);
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+    textarea { padding-bottom: 28px; }
+    select { font-family: inherit; }
+    textarea:focus, input:focus, select:focus {
+      outline: none;
+      border-color: rgba(56, 189, 248, 0.72);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+    }
+    .live-badge {
+      position: absolute;
+      right: 10px;
+      bottom: 8px;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: rgba(16, 21, 33, 0.95);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: #bae6fd;
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 180ms ease;
+    }
+    .live-badge.visible { opacity: 1; }
+    @keyframes confirmFlash {
+      0% {
+        box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.45), inset 0 0 0 1px rgba(52, 211, 153, 0.55);
+        background-color: rgba(16, 185, 129, 0.14);
+      }
+      55% {
+        box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.18), inset 0 0 0 1px rgba(56, 189, 248, 0.4);
+        background-color: rgba(56, 189, 248, 0.08);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(56, 189, 248, 0);
+      }
+    }
+    .confirm-flash {
+      animation: confirmFlash 600ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), background 0.15s;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.12); }
+    .btn:active, .status-btn:active, .tab-btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: var(--accent);
+      color: #09111e;
+      border-color: var(--accent-hover);
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-copied {
+      background: #22c55e;
+      color: #052e16;
+      border-color: #4ade80;
+    }
+    .btn-danger { color: var(--danger); }
+    @keyframes rippleAnim {
+      0% { transform: scale(0); opacity: 0.38; }
+      100% { transform: scale(1); opacity: 0; }
+    }
+    .ripple-dot {
+      position: absolute;
+      border-radius: 9999px;
+      pointer-events: none;
+      background: radial-gradient(circle, rgba(224, 242, 254, 0.55) 0%, rgba(125, 211, 252, 0.15) 65%, transparent 100%);
+      animation: rippleAnim 500ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #38bdf8, #67e8f9);
+      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--text-soft);
+    }
+    tr.active-row {
+      background: var(--active-bg);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+    tr.done-row { opacity: 0.55; }
+    .mono-ts {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: #fff;
+      white-space: nowrap;
+    }
+    .active-note {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--active-accent);
+      margin-top: 2px;
+    }
+    .prompt-cell { max-width: 460px; line-height: 1.5; }
+    .status-btn {
+      position: relative;
+      overflow: hidden;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      white-space: nowrap;
+      transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), background 0.15s;
+    }
+    .status-btn.done {
+      background: var(--success-bg);
+      color: var(--success);
+      border-color: rgba(74, 222, 128, 0.35);
+    }
+    .hidden { display: none; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr 1fr auto;
+      gap: 10px;
+      margin-bottom: 18px;
+      align-items: end;
+    }
+    .quick-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 2.2fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .error-msg { color: var(--danger); font-size: 13px; margin-top: 8px; }
+    code { background: rgba(255,255,255,0.08); padding: 2px 6px; border-radius: 4px; color: #fff; }
+    a { color: #93c5fd; }
+    .ambient-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      font-size: 12px;
+    }
+    .ambient-toggle-btn {
+      background: none;
+      border: none;
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+    .auto-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin: 0;
+      font-size: 11px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    @media (max-width: 840px) {
+      .form-grid, .quick-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg"></div>
+  <div class="ambient-orb orb-left"></div>
+  <div class="ambient-orb orb-right"></div>
+  <canvas id="grainCanvas" class="grain-layer"></canvas>
+  <canvas id="snowCanvas" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;"></canvas>
+
+  <header>
+    <div class="brand">SceneCue Studio</div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="queue">Scene Queue</button>
+      <button class="tab-btn" data-tab="tools">AI Tool Links</button>
+    </div>
+    <div class="btn-group">
+      <div class="ambient-pill">
+        <button class="ambient-toggle-btn" id="ambientModeBtn" title="Switch ambient mode">Snow</button>
+        <span style="width:1px;height:12px;background:rgba(255,255,255,0.12);"></span>
+        <label class="auto-label">
+          <input type="checkbox" id="ambientAutoCheck" checked />
+          <span>Auto</span>
+        </label>
+      </div>
+      <a class="btn" id="quickFlowLink" href="https://labs.google/fx/tools/flow" target="_blank" rel="noopener noreferrer">Google Flow</a>
+      <a class="btn" id="quickFlowMusicLink" href="https://labs.google/fx/tools/music-fx" target="_blank" rel="noopener noreferrer">Google Flow Music</a>
+      <div class="summary" id="progressSummary" style="align-self:center;margin-left:4px;">0 / 0 Done</div>
+    </div>
+  </header>
+
+  <main>
+    <section id="queueTab">
+      <div class="panel spotlight hidden" id="spotlightPanel">
+        <div class="actions-row" style="margin-top:0; margin-bottom:10px;">
+          <div style="font-size:12.5px;">
+            <span style="color:var(--active-accent);font-weight:700;">Next Pending Scene</span>
+            <span style="color:#64748b;"> · </span>
+            <span class="mono-ts" id="spotTs"></span>
+            <span style="color:#64748b;"> · </span>
+            <span id="spotTool" style="font-weight:600;color:#fff;"></span>
+          </div>
+          <div class="btn-group">
+            <a class="btn hidden" id="spotOpenLink" target="_blank" rel="noopener noreferrer">Open Tool</a>
+            <button class="btn btn-primary" id="spotCopyBtn">Copy Active Prompt</button>
+            <button class="btn" id="spotDoneBtn">Mark Done</button>
+          </div>
+        </div>
+        <div id="spotPrompt" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:13px;color:var(--text-soft);"></div>
+      </div>
+
+      <div class="panel" id="inputPanel">
+        <div class="actions-row" style="margin-top:0; margin-bottom:12px;">
+          <div>
+            <h2>Add Video Script &amp; Prompts</h2>
+            <p class="subtext" style="margin:0;">Paste your script or add one scene at a time.</p>
+          </div>
+          <div class="tabs" id="inputModeTabs">
+            <button class="tab-btn active" data-mode="paste">Paste Script</button>
+            <button class="tab-btn" data-mode="single">Quick Add Scene</button>
+          </div>
+        </div>
+
+        <div id="pasteModeBox">
+          <div class="input-wrap">
+            <textarea id="scriptInput" rows="5" placeholder="00:00 - 00:05 | Google Flow | Aerial dusk shot over rain-slicked neon alley&#10;00:05 - 00:10 | Kling AI | Close-up tracking shot of protagonist"></textarea>
+            <span class="live-badge" id="scriptLiveBadge">0 words · 0 chars</span>
+          </div>
+          <div class="actions-row">
+            <div class="btn-group">
+              <button class="btn btn-primary" id="replaceBtn">Parse &amp; Load Queue</button>
+              <button class="btn" id="appendBtn">Append Scenes</button>
+              <button class="btn" id="sampleBtn">Load Sample Script</button>
+            </div>
+            <button class="btn btn-danger" id="clearBtn">Clear Queue</button>
+          </div>
+        </div>
+
+        <form id="singleSceneForm" class="quick-grid hidden">
+          <div>
+            <label for="quickTs">Timestamp</label>
+            <input type="text" id="quickTs" value="00:30 - 00:35" required />
+          </div>
+          <div>
+            <label for="quickTool">AI Tool</label>
+            <select id="quickTool"></select>
+          </div>
+          <div class="input-wrap">
+            <label for="quickPrompt">Exact Prompt</label>
+            <input type="text" id="quickPrompt" placeholder="Describe the shot or audio..." style="padding-right:128px;" required />
+            <span class="live-badge" id="quickLiveBadge" style="bottom:8px;">0w · 0c</span>
+          </div>
+          <button type="submit" class="btn btn-primary">Add Scene</button>
+        </form>
+        <div id="parseError" class="error-msg hidden"></div>
+      </div>
+
+      <div class="panel">
+        <div class="actions-row" style="margin-top:0; margin-bottom:10px;">
+          <div>
+            <h2>Scene Production Queue</h2>
+            <p class="subtext" style="margin:0;">Next pending scene is highlighted automatically and synced with the Chrome Side Panel.</p>
+          </div>
+          <div class="tabs" id="filterBar">
+            <button class="tab-btn active" data-filter="all">All</button>
+            <button class="tab-btn" data-filter="pending">Pending</button>
+            <button class="tab-btn" data-filter="done">Done</button>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="queueProgressFill"></div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>AI Tool</th>
+                <th>Prompt</th>
+                <th>Quick Actions</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="sceneTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="toolsTab" class="hidden">
+      <div class="panel">
+        <h2>Custom AI Tool URLs</h2>
+        <p class="subtext">Add or edit AI website mappings. Tool names pasted in your script are matched automatically.</p>
+        <form id="toolForm" class="form-grid">
+          <div>
+            <label for="toolName">Tool Name</label>
+            <input type="text" id="toolName" placeholder="e.g. Kling AI" required />
+          </div>
+          <div>
+            <label for="toolUrl">Website URL</label>
+            <input type="url" id="toolUrl" placeholder="https://app.klingai.com/global/" required />
+          </div>
+          <div>
+            <label for="toolAliases">Aliases (comma separated)</label>
+            <input type="text" id="toolAliases" placeholder="kling, kling video" />
+          </div>
+          <button type="submit" class="btn btn-primary" id="saveToolBtn">Save Tool</button>
+        </form>
+        <table>
+          <thead>
+            <tr>
+              <th>AI Tool</th>
+              <th>Target URL</th>
+              <th>Aliases</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="toolsTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let appState = { scenes: [], tools: [] };
+    let currentFilter = "all";
+    let editingToolId = null;
+    let recentlyAddedIds = new Set();
+
+    const SAMPLE_SCRIPT = [
+      "00:00 - 00:05 | Google Flow | Slow aerial dolly over a rain-slicked neon alley at dusk, wet asphalt reflections, 35mm anamorphic lens.",
+      "00:05 - 00:10 | Kling AI | Close-up tracking shot of a protagonist stepping out of a vintage coupe under streetlamps, shallow depth of field.",
+      "00:10 - 00:16 | Hailuo AI | Wide architectural shot of a minimalist glass studio overlooking misty pine cliffs at sunrise, golden rim light.",
+      "00:16 - 00:22 | PixVerse | Macro slow-motion shot of coffee pouring into a ceramic cup with rising morning steam, warm backlight.",
+      "00:22 - 00:28 | Haiper AI | Smooth orbital camera move around a kinetic metal sculpture in a concrete gallery.",
+      "00:00 - 00:30 | Google Flow Music | Atmospheric ambient electronic score, warm analog synth pads, subtle sub-bass pulse, 92 BPM, instrumental."
+    ].join("\n");
+
+    // Tactile ripple handler on all .btn and .status-btn clicks
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest(".btn, .status-btn");
+      if (!btn) return;
+      const rect = btn.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height) * 1.4;
+      const ripple = document.createElement("span");
+      ripple.className = "ripple-dot";
+      ripple.style.width = `${size}px`;
+      ripple.style.height = `${size}px`;
+      ripple.style.left = `${(e.clientX ? e.clientX - rect.left : rect.width / 2) - size / 2}px`;
+      ripple.style.top = `${(e.clientY ? e.clientY - rect.top : rect.height / 2) - size / 2}px`;
+      btn.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 520);
+    });
+
+    // Live word & char badge logic
+    function bindLiveBadge(inputEl, badgeEl, shortMode) {
+      function update() {
+        const val = inputEl.value || "";
+        const trimmed = val.trim();
+        const words = trimmed ? trimmed.split(/\s+/).length : 0;
+        badgeEl.textContent = shortMode ? `${words}w · ${val.length}c` : `${words} words · ${val.length} chars`;
+      }
+      inputEl.addEventListener("focus", () => { update(); badgeEl.classList.add("visible"); });
+      inputEl.addEventListener("blur", () => { badgeEl.classList.remove("visible"); });
+      inputEl.addEventListener("input", update);
+    }
+
+    bindLiveBadge(document.getElementById("scriptInput"), document.getElementById("scriptLiveBadge"), false);
+    bindLiveBadge(document.getElementById("quickPrompt"), document.getElementById("quickLiveBadge"), true);
+
+    function triggerFlash(el) {
+      if (!el) return;
+      el.classList.remove("confirm-flash");
+      void el.offsetWidth;
+      el.classList.add("confirm-flash");
+      setTimeout(() => el.classList.remove("confirm-flash"), 620);
+    }
+
+    async function fetchState() {
+      try {
+        const res = await fetch("/api/state");
+        if (!res.ok) return;
+        appState = await res.json();
+        render();
+      } catch (err) {
+        console.error("Failed to fetch state:", err);
+      }
+    }
+
+    function copyText(text, btn, flashEl) {
+      const finish = () => {
+        const prev = btn.textContent;
+        btn.textContent = "Copied!";
+        btn.classList.add("btn-copied");
+        triggerFlash(flashEl);
+        setTimeout(() => {
+          btn.textContent = prev;
+          btn.classList.remove("btn-copied");
+        }, 1400);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(finish).catch(() => fallbackCopy(text, finish));
+      } else {
+        fallbackCopy(text, finish);
+      }
+    }
+
+    function fallbackCopy(text, cb) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      cb();
+    }
+
+    function render() {
+      const scenes = appState.scenes || [];
+      const tools = appState.tools || [];
+      const doneCount = scenes.filter(s => s.status === "done").length;
+      const pct = scenes.length > 0 ? Math.round((doneCount / scenes.length) * 100) : 0;
+      document.getElementById("progressSummary").textContent = `${doneCount} / ${scenes.length} Done`;
+      document.getElementById("queueProgressFill").style.width = `${pct}%`;
+
+      const quickToolSelect = document.getElementById("quickTool");
+      const prevSelected = quickToolSelect.value;
+      quickToolSelect.innerHTML = tools.map(t => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`).join("") + `<option value="Custom AI">Custom AI</option>`;
+      if (prevSelected) quickToolSelect.value = prevSelected;
+
+      const firstPending = scenes.find(s => s.status !== "done");
+      const activeId = firstPending ? firstPending.id : null;
+
+      const spotPanel = document.getElementById("spotlightPanel");
+      if (firstPending) {
+        spotPanel.classList.remove("hidden");
+        document.getElementById("spotTs").textContent = firstPending.timestamp;
+        document.getElementById("spotTool").textContent = firstPending.matchedToolName || firstPending.tool;
+        document.getElementById("spotPrompt").textContent = firstPending.prompt;
+        const openLink = document.getElementById("spotOpenLink");
+        if (firstPending.toolUrl) {
+          openLink.href = firstPending.toolUrl;
+          openLink.textContent = `Open ${firstPending.matchedToolName || firstPending.tool}`;
+          openLink.classList.remove("hidden");
+        } else {
+          openLink.classList.add("hidden");
+        }
+        document.getElementById("spotCopyBtn").onclick = (e) => copyText(firstPending.prompt, e.currentTarget, document.getElementById("spotPrompt"));
+        document.getElementById("spotDoneBtn").onclick = () => toggleScene(firstPending.id);
+      } else {
+        spotPanel.classList.add("hidden");
+      }
+
+      const filtered = scenes.filter(s => {
+        if (currentFilter === "pending") return s.status !== "done";
+        if (currentFilter === "done") return s.status === "done";
+        return true;
+      });
+
+      const tbody = document.getElementById("sceneTableBody");
+      tbody.innerHTML = "";
+
+      if (filtered.length === 0) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td colspan="5" style="text-align:center;color:#94a3b8;padding:28px;">No scenes in this view. Paste a script above to get started.</td>`;
+        tbody.appendChild(tr);
+      } else {
+        for (const scene of filtered) {
+          const isActive = scene.id === activeId;
+          const isDone = scene.status === "done";
+          const tr = document.createElement("tr");
+          if (recentlyAddedIds.has(scene.id)) tr.className = "confirm-flash";
+          else if (isActive) tr.className = "active-row";
+          else if (isDone) tr.className = "done-row";
+
+          const openBtn = scene.toolUrl
+            ? `<a class="btn" href="${escapeHtml(scene.toolUrl)}" target="_blank" rel="noopener noreferrer">Open ${escapeHtml(scene.matchedToolName || scene.tool)}</a>`
+            : `<span style="color:#94a3b8;font-size:12px;">No URL mapped</span>`;
+
+          tr.innerHTML = `
+            <td class="mono-ts">
+              ${escapeHtml(scene.timestamp)}
+              ${isActive ? '<span class="active-note">Next Pending</span>' : ''}
+            </td>
+            <td style="font-weight:600;color:#fff;white-space:nowrap;">${escapeHtml(scene.tool)}</td>
+            <td class="prompt-cell">${escapeHtml(scene.prompt)}</td>
+            <td>
+              <div class="btn-group">
+                ${openBtn}
+                <button class="btn copy-btn">Copy Prompt</button>
+              </div>
+            </td>
+            <td>
+              <div class="btn-group">
+                <button class="status-btn ${isDone ? "done" : "pending"} toggle-btn">${isDone ? "Done" : "Pending"}</button>
+                <button class="btn btn-danger del-btn" title="Remove scene">Remove</button>
+              </div>
+            </td>
+          `;
+
+          tr.querySelector(".copy-btn").addEventListener("click", (e) => copyText(scene.prompt, e.currentTarget, tr));
+          tr.querySelector(".toggle-btn").addEventListener("click", () => toggleScene(scene.id));
+          tr.querySelector(".del-btn").addEventListener("click", () => deleteScene(scene.id));
+          tbody.appendChild(tr);
+        }
+      }
+
+      const toolsBody = document.getElementById("toolsTableBody");
+      toolsBody.innerHTML = "";
+      for (const tool of tools) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td style="font-weight:600;color:#fff;">${escapeHtml(tool.name)}</td>
+          <td><a href="${escapeHtml(tool.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(tool.url)}</a></td>
+          <td style="color:#94a3b8;">${escapeHtml((tool.aliases || []).join(", "))}</td>
+          <td>
+            <div class="btn-group">
+              <button class="btn edit-tool-btn">Edit</button>
+              <button class="btn btn-danger del-tool-btn">Delete</button>
+            </div>
+          </td>
+        `;
+        tr.querySelector(".edit-tool-btn").addEventListener("click", () => {
+          editingToolId = tool.id;
+          document.getElementById("toolName").value = tool.name;
+          document.getElementById("toolUrl").value = tool.url;
+          document.getElementById("toolAliases").value = (tool.aliases || []).join(", ");
+          document.getElementById("saveToolBtn").textContent = "Update Tool";
+        });
+        tr.querySelector(".del-tool-btn").addEventListener("click", () => deleteTool(tool.id));
+        toolsBody.appendChild(tr);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function parseScenes(mode) {
+      const rawText = document.getElementById("scriptInput").value.trim();
+      const errEl = document.getElementById("parseError");
+      errEl.classList.add("hidden");
+      if (!rawText) {
+        errEl.textContent = "Paste at least one timestamped prompt line first.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      const prevIds = new Set((appState.scenes || []).map(s => s.id));
+      const res = await fetch("/api/scenes/parse", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rawText, mode }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        errEl.textContent = data.error || "Could not parse lines.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      appState = data;
+      recentlyAddedIds = new Set((appState.scenes || []).filter(s => mode === "replace" || !prevIds.has(s.id)).map(s => s.id));
+      triggerFlash(document.getElementById("inputPanel"));
+      render();
+      setTimeout(() => { recentlyAddedIds.clear(); render(); }, 650);
+    }
+
+    async function toggleScene(id) {
+      const res = await fetch(`/api/scenes/${encodeURIComponent(id)}/toggle`, { method: "POST" });
+      if (res.ok) {
+        appState = await res.json();
+        render();
+      }
+    }
+
+    async function deleteScene(id) {
+      const res = await fetch(`/api/scenes/${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (res.ok) {
+        appState = await res.json();
+        render();
+      }
+    }
+
+    async function deleteTool(id) {
+      const res = await fetch(`/api/tools/${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (res.ok) {
+        appState = await res.json();
+        render();
+      }
+    }
+
+    document.getElementById("replaceBtn").addEventListener("click", () => parseScenes("replace"));
+    document.getElementById("appendBtn").addEventListener("click", () => parseScenes("append"));
+    document.getElementById("sampleBtn").addEventListener("click", () => {
+      document.getElementById("scriptInput").value = SAMPLE_SCRIPT;
+    });
+    document.getElementById("clearBtn").addEventListener("click", async () => {
+      const res = await fetch("/api/scenes/clear", { method: "POST" });
+      if (res.ok) {
+        appState = await res.json();
+        render();
+      }
+    });
+
+    document.getElementById("singleSceneForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const timestamp = document.getElementById("quickTs").value.trim();
+      const tool = document.getElementById("quickTool").value;
+      const prompt = document.getElementById("quickPrompt").value.trim();
+      if (!timestamp || !prompt) return;
+      const prevIds = new Set((appState.scenes || []).map(s => s.id));
+      const res = await fetch("/api/scenes/parse", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "append", scenes: [{ timestamp, tool, prompt, status: "pending" }] }),
+      });
+      if (res.ok) {
+        appState = await res.json();
+        document.getElementById("quickPrompt").value = "";
+        recentlyAddedIds = new Set((appState.scenes || []).filter(s => !prevIds.has(s.id)).map(s => s.id));
+        triggerFlash(document.getElementById("inputPanel"));
+        render();
+        setTimeout(() => { recentlyAddedIds.clear(); render(); }, 650);
+      }
+    });
+
+    document.getElementById("toolForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("toolName").value.trim();
+      const url = document.getElementById("toolUrl").value.trim();
+      const aliases = document.getElementById("toolAliases").value.trim();
+      const res = await fetch("/api/tools", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: editingToolId, name, url, aliases }),
+      });
+      if (res.ok) {
+        appState = await res.json();
+        editingToolId = null;
+        document.getElementById("toolForm").reset();
+        document.getElementById("saveToolBtn").textContent = "Save Tool";
+        render();
+      }
+    });
+
+    document.querySelectorAll("header .tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("header .tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        document.getElementById("queueTab").classList.toggle("hidden", tab !== "queue");
+        document.getElementById("toolsTab").classList.toggle("hidden", tab !== "tools");
+      });
+    });
+
+    document.querySelectorAll("#inputModeTabs .tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#inputModeTabs .tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const mode = btn.dataset.mode;
+        document.getElementById("pasteModeBox").classList.toggle("hidden", mode !== "paste");
+        document.getElementById("singleSceneForm").classList.toggle("hidden", mode !== "single");
+      });
+    });
+
+    document.querySelectorAll("#filterBar .tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#filterBar .tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentFilter = btn.dataset.filter;
+        render();
+      });
+    });
+
+    fetchState();
+    setInterval(fetchState, 2500);
+
+    // 4-mode Ambient Background Controller (Snow -> Floating Dust -> Film Grain -> Off)
+    (function initAmbient() {
+      const MODE_LABELS = { snow: "Snow", dust: "Floating Dust", grain: "Film Grain", off: "Off" };
+      const MODES = ["snow", "dust", "grain", "off"];
+      let mode = localStorage.getItem("scenecue_ambient_mode") || "snow";
+      if (!MODES.includes(mode)) mode = "snow";
+      let autoEnabled = localStorage.getItem("scenecue_ambient_auto") !== "false";
+
+      const modeBtn = document.getElementById("ambientModeBtn");
+      const autoCheck = document.getElementById("ambientAutoCheck");
+      const snowCanvas = document.getElementById("snowCanvas");
+      const grainCanvas = document.getElementById("grainCanvas");
+      autoCheck.checked = autoEnabled;
+
+      function generateGrainTile() {
+        const ctx = grainCanvas.getContext("2d");
+        grainCanvas.width = 160;
+        grainCanvas.height = 160;
+        const img = ctx.createImageData(160, 160);
+        for (let i = 0; i < img.data.length; i += 4) {
+          const v = 180 + Math.floor(Math.random() * 75);
+          img.data[i] = v;
+          img.data[i + 1] = Math.min(255, v + 8);
+          img.data[i + 2] = Math.min(255, v + 18);
+          img.data[i + 3] = Math.random() > 0.5 ? 22 : 8;
+        }
+        ctx.putImageData(img, 0, 0);
+      }
+      generateGrainTile();
+
+      let particles = [];
+      let w = window.innerWidth, h = window.innerHeight;
+      const sCtx = snowCanvas.getContext("2d");
+
+      function resize() {
+        w = window.innerWidth;
+        h = window.innerHeight;
+        snowCanvas.width = w;
+        snowCanvas.height = h;
+      }
+      resize();
+      window.addEventListener("resize", resize);
+
+      function resetParticles() {
+        const count = mode === "snow" ? 68 : 50;
+        particles = Array.from({ length: count }, (_, i) => ({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: (i % 3 === 0 ? 1 : i % 3 === 1 ? 1.8 : 2.6) + Math.random(),
+          vy: mode === "snow" ? 0.25 + Math.random() * 0.48 : -(0.08 + Math.random() * 0.2),
+          vx: mode === "snow" ? 0.08 + Math.random() * 0.16 : (Math.random() - 0.5) * 0.24,
+          o: 0.04 + Math.random() * 0.14,
+          p: Math.random() * Math.PI * 2
+        }));
+      }
+
+      function applyMode() {
+        modeBtn.textContent = MODE_LABELS[mode];
+        localStorage.setItem("scenecue_ambient_mode", mode);
+        grainCanvas.classList.toggle("active", mode === "grain");
+        snowCanvas.style.opacity = mode === "snow" || mode === "dust" ? "1" : "0";
+        resetParticles();
+      }
+      applyMode();
+
+      modeBtn.addEventListener("click", () => {
+        mode = MODES[(MODES.indexOf(mode) + 1) % MODES.length];
+        applyMode();
+      });
+
+      autoCheck.addEventListener("change", () => {
+        autoEnabled = autoCheck.checked;
+        localStorage.setItem("scenecue_ambient_auto", String(autoEnabled));
+      });
+
+      setInterval(() => {
+        if (!autoEnabled || mode === "off") return;
+        mode = mode === "snow" ? "dust" : mode === "dust" ? "grain" : "snow";
+        applyMode();
+      }, 180000);
+
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      let lastFrame = 0;
+      let tick = 0;
+      function draw(now) {
+        requestAnimationFrame(draw);
+        if (document.hidden || (mode !== "snow" && mode !== "dust")) return;
+        if (now - lastFrame < 1000 / 30) return;
+        lastFrame = now;
+        tick += 0.015;
+        sCtx.clearRect(0, 0, w, h);
+        for (const f of particles) {
+          f.y += f.vy;
+          f.x += f.vx + Math.sin(tick + f.p) * 0.3;
+          if (f.y > h + 8) { f.y = -8; f.x = Math.random() * w; }
+          if (f.y < -8) { f.y = h + 8; f.x = Math.random() * w; }
+          if (f.x > w + 8) f.x = -8;
+          if (f.x < -8) f.x = w + 8;
+          sCtx.fillStyle = mode === "snow" ? `rgba(224, 242, 254, ${f.o})` : `rgba(207, 250, 254, ${f.o})`;
+          sCtx.beginPath();
+          sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          sCtx.fill();
+        }
+      }
+      requestAnimationFrame(draw);
+    })();
+  </script>
+</body>
+</html>

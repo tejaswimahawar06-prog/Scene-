@@ -1,0 +1,127 @@
+{
+  "tools": [
+    {
+      "id": "google-flow",
+      "name": "Google Flow",
+      "url": "https://labs.google/fx/tools/flow",
+      "aliases": [
+        "flow",
+        "veo",
+        "google veo"
+      ]
+    },
+    {
+      "id": "kling-ai",
+      "name": "Kling AI",
+      "url": "https://app.klingai.com/global/",
+      "aliases": [
+        "kling"
+      ]
+    },
+    {
+      "id": "hailuo-ai",
+      "name": "Hailuo AI",
+      "url": "https://hailuoai.video/",
+      "aliases": [
+        "hailuo",
+        "minimax"
+      ]
+    },
+    {
+      "id": "pixverse",
+      "name": "PixVerse",
+      "url": "https://app.pixverse.ai/",
+      "aliases": [
+        "pix verse"
+      ]
+    },
+    {
+      "id": "haiper-ai",
+      "name": "Haiper AI",
+      "url": "https://haiper.ai/",
+      "aliases": [
+        "haiper"
+      ]
+    },
+    {
+      "id": "suno",
+      "name": "Suno",
+      "url": "https://suno.com/",
+      "aliases": [
+        "suno ai"
+      ]
+    },
+    {
+      "id": "runway",
+      "name": "Runway",
+      "url": "https://app.runwayml.com/",
+      "aliases": [
+        "runwayml",
+        "gen-3",
+        "gen-4"
+      ]
+    },
+    {
+      "id": "luma",
+      "name": "Luma Dream Machine",
+      "url": "https://lumalabs.ai/dream-machine",
+      "aliases": [
+        "luma",
+        "dream machine"
+      ]
+    },
+    {
+      "id": "midjourney",
+      "name": "Midjourney",
+      "url": "https://www.midjourney.com/",
+      "aliases": [
+        "mj"
+      ]
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene-01",
+      "timestamp": "00:00 - 00:05",
+      "tool": "Google Flow",
+      "prompt": "Slow aerial dolly over a rain-slicked neon alley at dusk, wet asphalt reflections, 35mm anamorphic lens, subtle volumetric mist.",
+      "status": "pending"
+    },
+    {
+      "id": "scene-02",
+      "timestamp": "00:05 - 00:10",
+      "tool": "Kling AI",
+      "prompt": "Close-up tracking shot of a protagonist stepping out of a vintage coupe under streetlamps, shallow depth of field, cinematic film grain.",
+      "status": "pending"
+    },
+    {
+      "id": "scene-03",
+      "timestamp": "00:10 - 00:16",
+      "tool": "Hailuo AI",
+      "prompt": "Wide architectural shot of a minimalist glass studio overlooking misty pine cliffs at sunrise, golden rim light, calm camera pan.",
+      "status": "pending"
+    },
+    {
+      "id": "scene-04",
+      "timestamp": "00:16 - 00:22",
+      "tool": "PixVerse",
+      "prompt": "Macro slow-motion shot of espresso pouring into a ceramic cup with rising morning steam, warm directional backlight.",
+      "status": "pending"
+    },
+    {
+      "id": "scene-05",
+      "timestamp": "00:22 - 00:28",
+      "tool": "Haiper AI",
+      "prompt": "Smooth orbital camera move around a kinetic brushed-steel sculpture inside a concrete gallery.",
+      "status": "pending"
+    },
+    {
+      "id": "scene-06",
+      "timestamp": "00:00 - 00:30",
+      "tool": "Suno",
+      "prompt": "Atmospheric ambient electronic score, warm analog synth pads, subtle sub-bass pulse, 92 BPM, instrumental only.",
+      "status": "pending"
+    }
+  ],
+  "updatedAt": "2026-12-08T04:34:43.646Z"
+}
